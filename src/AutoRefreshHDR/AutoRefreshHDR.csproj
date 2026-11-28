@@ -38,6 +38,8 @@
     </None>
     <None Update="Utils\hdr_switch_tray.exe">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <TargetPath>Utils\hdr_switch_tray.exe</TargetPath>
     </None>
   </ItemGroup>
 
