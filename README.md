@@ -15,7 +15,7 @@ AutoRefreshHDR automatically changes selected display settings while configured 
 ## Requirements
 
 - Windows 11 version 22H2 (build 22621) or later, x64.
-- [.NET 8 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/8.0). Choose **Desktop Runtime**, not the SDK. The release is framework-dependent, so this runtime must be installed separately.
+- [.NET 10 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Choose **Desktop Runtime**, not the SDK. The release is framework-dependent, so this runtime must be installed separately.
 - A monitor and graphics setup that support the refresh rate and HDR modes you select. Brightness control requires a monitor that supports DDC/CI.
 
 ## Installation and first launch

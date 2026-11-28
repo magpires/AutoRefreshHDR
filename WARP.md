@@ -4,7 +4,7 @@ This file provides guidance to WARP (warp.dev) when working with code in this re
 
 ## Tech stack and targets
 
-- .NET 8 (`net8.0-windows10.0.22621.0`) WinExe using Windows Forms for UI primitives (e.g., `MessageBox`).
+- .NET 10 (`net10.0-windows10.0.22621.0`) WinExe using Windows Forms for UI primitives (e.g., `MessageBox`).
 - Windows-only tool that runs in the background and manipulates display settings (refresh rate, HDR, brightness) based on running processes.
 
 ## Build and run
@@ -19,8 +19,8 @@ From the repository root (`AutoRefreshHDR`):
 - Run the app directly from source (Debug build):
   - `dotnet run --project AutoRefreshHDR.csproj -c Debug`
 - Run the compiled binary (after a build):
-  - Debug: `./bin/Debug/net8.0-windows10.0.22621.0/AutoRefreshHDR.exe`
-  - Release: `./bin/Release/net8.0-windows10.0.22621.0/AutoRefreshHDR.exe`
+  - Debug: `./bin/Debug/net10.0-windows10.0.22621.0/AutoRefreshHDR.exe`
+  - Release: `./bin/Release/net10.0-windows10.0.22621.0/AutoRefreshHDR.exe`
 
 ### Tests
 
@@ -124,7 +124,7 @@ These classes are designed purely as configuration contracts and are not respons
 
 ## Important information from README
 
-- Requires **.NET 8** on Windows 10 or higher (x64) to build and run from source.
+- Requires **.NET 10** on Windows 11 version 22H2 (build 22621) or higher (x64) to build and run from source.
 - End users configure `appsettings.jsonc` and typically interact with the built `AutoRefreshHDR.exe` plus the provided batch scripts.
 - The tool does **not** overclock the monitor; unsupported refresh rates or HDR modes result in informative warnings rather than silent failure.
 - Dynamic refresh rate in Windows may be disabled while the tool is managing refresh rate; the README suggests turning off `UseAutoRefreshRate` if this is undesirable.
