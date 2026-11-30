@@ -382,7 +382,7 @@ public class ConfigEditorForm : Form
     {
         if (string.IsNullOrWhiteSpace(_configPath) || !File.Exists(_configPath))
         {
-            MessageBox.Show("No valid appsettings.jsonc file selected.", "Error",
+            MessageBox.Show("No valid appsettings.json file selected.", "Error",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }

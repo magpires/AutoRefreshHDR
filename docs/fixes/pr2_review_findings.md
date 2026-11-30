@@ -6,10 +6,11 @@
 - **Perfis de configurações antigas ficavam inativos:** versões anteriores não tinham a propriedade `Active`. Como o padrão de `bool` era `false`, esses perfis deixavam de ser monitorados após a migração. `Active` agora inicia como `true` quando o campo não está presente; um `false` explícito continua inativando o perfil.
 - **Extensões `.EXE` em maiúsculas não encontravam processos:** a remoção da extensão era sensível a maiúsculas e minúsculas. A normalização agora remove apenas o sufixo `.exe` sem diferenciar caixa, preservando nomes de processo com pontos.
 - **Documentação do publicador citava `appsettings.jsonc`:** o texto foi alinhado ao arquivo atual, `appsettings.json`.
+- **Mensagem de erro citava o arquivo antigo:** ao detectar um caminho de configuração inválido, o Config Editor agora informa `appsettings.json`, que é o arquivo carregado e salvo pela aplicação.
 
 ## Impacto
 
-Perfis incompletos não conseguem travar o loop de monitoramento, perfis legados continuam ativos por padrão, e executáveis selecionados com extensões em caixa mista podem ser encontrados corretamente. A documentação descreve o nome de arquivo usado pelo editor e pela release.
+Perfis incompletos não conseguem travar o loop de monitoramento, perfis legados continuam ativos por padrão, e executáveis selecionados com extensões em caixa mista podem ser encontrados corretamente. A documentação e a mensagem de erro descrevem o nome de arquivo usado pelo editor e pela release.
 
 ## Verificação
 
