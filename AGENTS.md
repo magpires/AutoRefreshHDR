@@ -5,8 +5,9 @@ testes, documentação ou operações Git, utilize o skill global
 `ton-orchestrator-skills` como orquestrador da tarefa.
 
 Se o skill não estiver disponível no contexto atual, procure sua
-definição na pasta `.codex/skills/ton-orchestrator-skills/SKILL.md`
-do ambiente do usuário e leia seu conteúdo antes de iniciar o trabalho.
+definição na pasta global independente de ferramenta do usuário:
+`~/.ai-global-agents-and-skills/skills/ton-orchestrator-skills/SKILL.md`.
+Leia seu conteúdo antes de iniciar o trabalho.
 
 Esta instrução serve apenas para garantir a ativação do orquestrador.
 Se ele já estiver carregado e ativo na tarefa atual, não o carregue
