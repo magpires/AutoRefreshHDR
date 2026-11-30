@@ -6,7 +6,7 @@ Jogos e conteúdos em HDR geralmente dependem que o modo HDR do Windows esteja a
 ## Decisões Tomadas
 - **Trava puramente na interface (`ConfigEditor`) em vez de ignorar em runtime:**
   - Optou-se por desmarcar (`false`) e bloquear (`ReadOnly = true`) a célula `OnlyWhenFullscreen` diretamente no `ConfigEditorForm` sempre que `Hdr` for marcado.
-  - Isso evita adicionar verificações extras no loop contínuo do `AutoRefreshHDR` (custo zero de CPU no serviço em background) e garante que o `appsettings.jsonc` salvo seja sempre coerente com o comportamento real.
+  - Isso evita adicionar verificações extras no loop contínuo do `AutoRefreshHDR` (custo zero de CPU no serviço em background) e garante que o `appsettings.json` salvo seja sempre coerente com o comportamento real.
 - **Eventos de sincronização na grade:**
   - `CurrentCellDirtyStateChanged`: realiza `CommitEdit` imediato ao clicar em células `DataGridViewCheckBoxCell`, garantindo que `CellValueChanged` dispare sem exigir que o usuário mude de célula.
   - `DataBindingComplete`: aplica o estado de bloqueio em todas as linhas ao carregar um arquivo de configuração existente.
