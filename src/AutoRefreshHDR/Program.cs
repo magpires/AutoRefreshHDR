@@ -52,7 +52,8 @@ internal abstract class Program
             var refreshRateChange = false;
             var brightnessLevelChange = false;
             var fullscreenConfigs = displayConfig.ProgramDisplayConfigs
-                .Where(p => p is { Active: true, OnlyWhenFullscreen: true })
+                .Where(p => p is { Active: true, OnlyWhenFullscreen: true } &&
+                            !string.IsNullOrWhiteSpace(p.ProgramName))
                 .ToArray();
             
             while (true)
@@ -64,14 +65,16 @@ internal abstract class Program
 
                 foreach (var programDisplayConfig in displayConfig.ProgramDisplayConfigs)
                 {
-                    if (programDisplayConfig.Active == false)
+                    var configuredProgramName = programDisplayConfig.ProgramName;
+                    if (programDisplayConfig.Active == false ||
+                        string.IsNullOrWhiteSpace(configuredProgramName))
                         continue;
 
-                    if (Process.GetProcessesByName(programDisplayConfig.ProgramName.Replace(".exe", "")).Length ==
-                        0) continue;
+                    var processName = DisplaySettingsManagerService.NormalizeProcessName(configuredProgramName);
+                    if (Process.GetProcessesByName(processName).Length == 0) continue;
 
                     if (programDisplayConfig.OnlyWhenFullscreen &&
-                        !DisplaySettingsManagerService.IsProcessFullscreen(programDisplayConfig.ProgramName))
+                        !DisplaySettingsManagerService.IsProcessFullscreen(configuredProgramName))
                         continue;
                     
                     currentRefreshRate = DisplaySettingsManagerService.GetCurrentRefreshRate();
@@ -104,11 +107,10 @@ internal abstract class Program
                         brightnessLevelChange = true;
                     }
 
-                    while (Process.GetProcessesByName(programDisplayConfig.ProgramName.Replace(".exe", ""))
-                               .Length != 0)
+                    while (Process.GetProcessesByName(processName).Length != 0)
                     {
                         if (programDisplayConfig.OnlyWhenFullscreen &&
-                            !DisplaySettingsManagerService.IsProcessFullscreen(programDisplayConfig.ProgramName))
+                            !DisplaySettingsManagerService.IsProcessFullscreen(configuredProgramName))
                         {
                             // Process is running but exited fullscreen → restore immediately
                             if (displayConfig.UseAutoHdr && hdrActivated)

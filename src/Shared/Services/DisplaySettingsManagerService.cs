@@ -6,6 +6,16 @@ namespace Shared.Services;
 
 public abstract class DisplaySettingsManagerService
 {
+    public static string NormalizeProcessName(string? processName)
+    {
+        if (string.IsNullOrWhiteSpace(processName)) return string.Empty;
+
+        var fileName = Path.GetFileName(processName.Trim());
+        return fileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            ? fileName[..^4]
+            : fileName;
+    }
+
     [DllImport("user32.dll", CharSet = CharSet.Ansi)]
     private static extern bool EnumDisplaySettings(string? deviceName, int modeNum, ref DEVMODE devMode);
 
@@ -264,7 +274,9 @@ public abstract class DisplaySettingsManagerService
     /// <param name="processName">The process name (with or without .exe extension).</param>
     public static bool IsProcessFullscreen(string processName)
     {
-        var cleanName = processName.Replace(".exe", "");
+        var cleanName = NormalizeProcessName(processName);
+        if (string.IsNullOrWhiteSpace(cleanName)) return false;
+
         var processes = Process.GetProcessesByName(cleanName);
 
         try

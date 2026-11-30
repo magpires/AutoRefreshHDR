@@ -393,6 +393,26 @@ public class ConfigEditorForm : Form
             cm.EndCurrentEdit();
         }
 
+        var invalidProfileIndex = -1;
+        for (var index = 0; index < _bindingList.Count; index++)
+        {
+            if (!_bindingList[index].Active || !string.IsNullOrWhiteSpace(_bindingList[index].ProgramName))
+                continue;
+
+            invalidProfileIndex = index;
+            break;
+        }
+
+        if (invalidProfileIndex >= 0)
+        {
+            var programNameColumn = _grid.Columns[ProgramNameColumnName];
+            if (programNameColumn is not null)
+                _grid.CurrentCell = _grid.Rows[invalidProfileIndex].Cells[programNameColumn.Index];
+            MessageBox.Show("Enter a Program Name for every active profile before saving.", "Program Name Required",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
         _currentConfig.UseAutoRefreshRate = _chkUseAutoRefreshRate.Checked;
         _currentConfig.UseAutoHdr = _chkUseAutoHdr.Checked;
         _currentConfig.UseBrightnessLevel = _chkUseBrightness.Checked;

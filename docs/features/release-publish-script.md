@@ -15,11 +15,11 @@ Publicar manualmente ambos os projetos (`AutoRefreshHDR` e `ConfigEditor`) pelo 
   - Permite ao usuário informar manualmente outra versão no formato `x.x.x`.
   - Se a versão escolhida já existir, solicita confirmação explícita antes de apagar todo o conteúdo da pasta e republicar.
 - **Parâmetros de publicação:**
-  - Ambos os projetos são publicados na mesma pasta `releases/x.x.x` (necessário para que o `ConfigEditor` encontre `appsettings.jsonc` e `RestartAutoRefreshHDR.bat` no mesmo diretório).
+  - Ambos os projetos são publicados na mesma pasta `releases/x.x.x` (necessário para que o `ConfigEditor` encontre `appsettings.json` e `RestartAutoRefreshHDR.bat` no mesmo diretório).
   - Configuração: `-c Release`, runtime `-r win-x64`, dependente do framework (`--self-contained false`), arquivo único (`-p:PublishSingleFile=true`) e compilação antecipada ReadyToRun (`-p:PublishReadyToRun=true`).
 
 ## Resultados Esperados
-- Geração rápida e padronizada de releases completas contendo os executáveis de arquivo único (`AutoRefreshHDR.exe` e `ConfigEditor.exe` compilados em ReadyToRun), `Utils/hdr_switch_tray.exe`, scripts `.bat` e `appsettings.jsonc` prontos para distribuição em `releases/x.x.x`.
+- Geração rápida e padronizada de releases completas contendo os executáveis de arquivo único (`AutoRefreshHDR.exe` e `ConfigEditor.exe` compilados em ReadyToRun), `Utils/hdr_switch_tray.exe`, scripts `.bat` e `appsettings.json` prontos para distribuição em `releases/x.x.x`.
 
 ## Arquivos Relacionados
 - [`scripts/publish-release.ps1`](../../scripts/publish-release.ps1)

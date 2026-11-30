@@ -6,6 +6,6 @@ public class ProgramDisplayConfig
     public uint? RefreshRate { get; set; }
     public bool Hdr { get; set; }
     public uint? BrightnessLevel { get; set; }
-    public bool Active { get; set; }
+    public bool Active { get; set; } = true;
     public bool OnlyWhenFullscreen { get; set; }
 }
