@@ -35,23 +35,27 @@ public class ConfigEditorForm : Form
         Height = 650;
         StartPosition = FormStartPosition.CenterScreen;
 
-        var menuStrip = new MenuStrip();
+        var menuStrip = new MenuStrip
+        {
+            Dock = DockStyle.Fill,
+            GripStyle = ToolStripGripStyle.Hidden,
+            BackColor = Color.White,
+            Renderer = new WhiteMenuStripRenderer()
+        };
         var helpMenuItem = new ToolStripMenuItem("Help");
         var aboutMenuItem = new ToolStripMenuItem("About...");
         aboutMenuItem.Click += (_, _) => new AboutForm().ShowDialog(this);
         helpMenuItem.DropDownItems.Add(aboutMenuItem);
         menuStrip.Items.Add(helpMenuItem);
-        MainMenuStrip = menuStrip;
         
         var mainLayout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             Padding = new Padding(8),
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 3,
             RowStyles =
             {
-                new RowStyle(SizeType.Absolute, 24),
                 new RowStyle(SizeType.Absolute, 70), 
                 new RowStyle(SizeType.Percent, 100),
                 new RowStyle(SizeType.Absolute, 50)
@@ -154,12 +158,29 @@ public class ConfigEditorForm : Form
         bottomPanel.Controls.Add(_saveButton);
         _saveButton.Dock = DockStyle.Right;
         
-        mainLayout.Controls.Add(menuStrip, 0, 0);
-        mainLayout.Controls.Add(globalSettingsGroup, 0, 1);
-        mainLayout.Controls.Add(programSettingsGroup, 0, 2);
-        mainLayout.Controls.Add(bottomPanel, 0, 3);
+        mainLayout.Controls.Add(globalSettingsGroup, 0, 0);
+        mainLayout.Controls.Add(programSettingsGroup, 0, 1);
+        mainLayout.Controls.Add(bottomPanel, 0, 2);
 
-        Controls.Add(mainLayout);
+        var windowLayout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3,
+            RowStyles =
+            {
+                new RowStyle(SizeType.Absolute, 25),
+                new RowStyle(SizeType.Absolute, 1),
+                new RowStyle(SizeType.Percent, 100)
+            }
+        };
+        var menuSeparator = new Panel { Dock = DockStyle.Fill, BackColor = SystemColors.ControlDark };
+        windowLayout.Controls.Add(menuStrip, 0, 0);
+        windowLayout.Controls.Add(menuSeparator, 0, 1);
+        windowLayout.Controls.Add(mainLayout, 0, 2);
+
+        MainMenuStrip = menuStrip;
+        Controls.Add(windowLayout);
 
         Load += (_, _) => TryLoadDefaultConfig();
     }
@@ -238,6 +259,14 @@ public class ConfigEditorForm : Form
             layout.Controls.Add(checkUpdatesButton, 0, 4);
 
             Controls.Add(layout);
+        }
+    }
+
+    private sealed class WhiteMenuStripRenderer : ToolStripSystemRenderer
+    {
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            e.Graphics.FillRectangle(Brushes.White, e.AffectedBounds);
         }
     }
 
