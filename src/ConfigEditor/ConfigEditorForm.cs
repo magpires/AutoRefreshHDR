@@ -300,8 +300,11 @@ public class ConfigEditorForm : Form
     private void GridOnEditingControlShowing(object? sender, DataGridViewEditingControlShowingEventArgs e)
     {
         e.Control.KeyPress -= NumericOnlyKeyPress;
-    
-        var columnName = _grid.Columns[_grid.CurrentCell.ColumnIndex].DataPropertyName;
+
+        if (_grid.CurrentCell is not { } currentCell)
+            return;
+
+        var columnName = _grid.Columns[currentCell.ColumnIndex].DataPropertyName;
 
         if (columnName is nameof(ProgramDisplayConfig.RefreshRate) or nameof(ProgramDisplayConfig.BrightnessLevel))
         {
