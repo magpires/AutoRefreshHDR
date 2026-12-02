@@ -7,6 +7,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $releasesDir = Join-Path $repoRoot "releases"
 $coreProject = Join-Path $repoRoot "src\AutoRefreshHDR\AutoRefreshHDR.csproj"
 $editorProject = Join-Path $repoRoot "src\ConfigEditor\ConfigEditor.csproj"
+$updaterProject = Join-Path $repoRoot "src\Updater\AutoRefreshHDR.Updater.csproj"
 
 function Read-YesNo {
     param(
@@ -87,7 +88,7 @@ else {
 
 Write-Host ""
 Write-Host "Publicando AutoRefreshHDR (win-x64, framework-dependent, single-file, ReadyToRun)..." -ForegroundColor Cyan
-& dotnet publish $coreProject -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=None -o $targetDir
+& dotnet publish $coreProject -c Release -r win-x64 --self-contained false -p:Version=$targetVersion -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=None -o $targetDir
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Erro ao publicar o projeto AutoRefreshHDR." -ForegroundColor Red
     exit $LASTEXITCODE
@@ -95,14 +96,28 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ""
 Write-Host "Publicando ConfigEditor (win-x64, framework-dependent, single-file, ReadyToRun)..." -ForegroundColor Cyan
-& dotnet publish $editorProject -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=None -o $targetDir
+& dotnet publish $editorProject -c Release -r win-x64 --self-contained false -p:Version=$targetVersion -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=None -o $targetDir
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Erro ao publicar o projeto ConfigEditor." -ForegroundColor Red
     exit $LASTEXITCODE
 }
 
 Write-Host ""
+Write-Host "Publicando AutoRefreshHDR.Updater (win-x64, framework-dependent, single-file, ReadyToRun)..." -ForegroundColor Cyan
+& dotnet publish $updaterProject -c Release -r win-x64 --self-contained false -p:Version=$targetVersion -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=None -o $targetDir
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Erro ao publicar o projeto AutoRefreshHDR.Updater." -ForegroundColor Red
+    exit $LASTEXITCODE
+}
+
+$archivePath = Join-Path $releasesDir "AutoRefreshHDR-v$targetVersion.zip"
+Write-Host ""
+Write-Host "Criando o pacote de release: $archivePath" -ForegroundColor Cyan
+Compress-Archive -Path $targetDir -DestinationPath $archivePath -Force
+
+Write-Host ""
 Write-Host "========================================" -ForegroundColor Green
 Write-Host "  Release $targetVersion publicada com sucesso!" -ForegroundColor Green
 Write-Host "  Destino: $targetDir" -ForegroundColor Green
+Write-Host "  Asset GitHub: $archivePath" -ForegroundColor Green
 Write-Host "========================================" -ForegroundColor Green

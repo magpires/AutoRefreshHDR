@@ -1,16 +1,16 @@
-# Menu About no ConfigEditor
+# ConfigEditor About Menu
 
-## Motivação
+## Summary
 
-O ConfigEditor não tinha uma forma visível de identificar a aplicação e sua versão. A janela About também serve como ponto de entrada para a futura verificação de atualizações.
+The ConfigEditor has a native top menu with `Help > About...`. The About dialog identifies AutoRefreshHDR, shows the installed version and developer, and offers a manual update check.
 
-## Alterações
+## Behavior
 
-- Adicionada uma barra de menus no topo do ConfigEditor, com fundo branco e uma linha separadora do conteúdo.
-- O menu `Help` contém a opção `About...`.
-- A janela About apresenta o nome `AutoRefreshHDR`, a versão do assembly e o desenvolvedor `magpires`.
-- Incluído o botão `Check for updates`. Até que o fluxo de atualização seja definido, o botão informa que a verificação estará disponível em uma versão futura.
+- The About dialog shows the assembly version and developer `magpires`.
+- `Check for updates` runs the same release check used at startup.
+- The dialog reports when the installed version is current and surfaces errors from a manual check.
 
-## Arquivos relacionados
+## Related files
 
 - [`src/ConfigEditor/ConfigEditorForm.cs`](../../src/ConfigEditor/ConfigEditorForm.cs)
+- [`docs/features/automatic-updates.md`](automatic-updates.md)

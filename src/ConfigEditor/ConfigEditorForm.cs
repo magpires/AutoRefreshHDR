@@ -1,9 +1,12 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Net.Http.Headers;
 using System.Reflection;
 using Shared.Models;
 using Shared.Services;
 using ConfigEditor.Services;
+using UpdateCore;
 
 namespace ConfigEditor;
 
@@ -22,13 +25,21 @@ public class ConfigEditorForm : Form
     private readonly Button _removeRowButton;
     
     private readonly ConfigService _configService;
+    private readonly HttpClient _updateHttpClient;
+    private readonly GitHubUpdateService _updateService;
     private string? _configPath;
     private DisplayConfig _currentConfig = new();
     private BindingList<ProgramDisplayConfig> _bindingList = new();
+    private bool _hasUnsavedChanges;
+    private bool _updateWorkflowRunning;
 
     public ConfigEditorForm()
     {
         _configService = new ConfigService();
+        _updateHttpClient = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        var editorVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
+        _updateHttpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("AutoRefreshHDR-ConfigEditor", editorVersion));
+        _updateService = new GitHubUpdateService(_updateHttpClient);
         
         Text = "AutoRefreshHDR - Config Editor";
         Width = 900;
@@ -44,7 +55,7 @@ public class ConfigEditorForm : Form
         };
         var helpMenuItem = new ToolStripMenuItem("Help");
         var aboutMenuItem = new ToolStripMenuItem("About...");
-        aboutMenuItem.Click += (_, _) => new AboutForm().ShowDialog(this);
+        aboutMenuItem.Click += (_, _) => ShowAbout();
         helpMenuItem.DropDownItems.Add(aboutMenuItem);
         menuStrip.Items.Add(helpMenuItem);
         
@@ -79,6 +90,9 @@ public class ConfigEditorForm : Form
         _chkUseAutoRefreshRate = new CheckBox { Text = "Use Auto Refresh Rate", AutoSize = true, Padding = new Padding(0,0,20,0)};
         _chkUseAutoHdr = new CheckBox { Text = "Use Auto HDR", AutoSize = true, Padding = new Padding(0,0,20,0) };
         _chkUseBrightness = new CheckBox { Text = "Use Brightness Level", AutoSize = true };
+        _chkUseAutoRefreshRate.CheckedChanged += (_, _) => _hasUnsavedChanges = true;
+        _chkUseAutoHdr.CheckedChanged += (_, _) => _hasUnsavedChanges = true;
+        _chkUseBrightness.CheckedChanged += (_, _) => _hasUnsavedChanges = true;
 
         globalSettingsPanel.Controls.Add(_chkUseAutoRefreshRate);
         globalSettingsPanel.Controls.Add(_chkUseAutoHdr);
@@ -183,6 +197,12 @@ public class ConfigEditorForm : Form
         Controls.Add(windowLayout);
 
         Load += (_, _) => TryLoadDefaultConfig();
+        Shown += async (_, _) =>
+        {
+            UpdatePackageManager.CleanupStaleStagingDirectories();
+            await CheckForUpdatesAsync(manual: false);
+        };
+        FormClosed += (_, _) => _updateHttpClient.Dispose();
     }
 
     [AllowNull] public sealed override string Text
@@ -202,6 +222,179 @@ public class ConfigEditorForm : Form
         }
         
         LoadConfigFile(localPath);
+    }
+
+    private async void ShowAbout()
+    {
+        using var aboutForm = new AboutForm();
+        if (aboutForm.ShowDialog(this) == DialogResult.Retry)
+            await CheckForUpdatesAsync(manual: true);
+    }
+
+    private async Task CheckForUpdatesAsync(bool manual)
+    {
+        if (IsDevelopmentBuild)
+        {
+            if (manual)
+                MessageBox.Show(this, "Update installation is disabled in development builds.", "Check for updates", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        if (_updateWorkflowRunning)
+        {
+            if (manual)
+                MessageBox.Show(this, "An update check is already in progress.", "Check for updates", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        _updateWorkflowRunning = true;
+        var updateAccepted = false;
+        PreparedUpdate? downloadedUpdate = null;
+        try
+        {
+            UpdateCheckResult result;
+            using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20)))
+                result = await _updateService.CheckForUpdatesAsync(GetInstalledVersion(), timeout.Token);
+
+            if (!result.IsUpdateAvailable)
+            {
+                if (manual)
+                    MessageBox.Show(this, $"No newer update is available. Installed version: {result.InstalledVersion}; latest stable release: {result.LatestRelease.Version}.", "Check for updates", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using (var updateDialog = new UpdateAvailableForm(result.InstalledVersion, result.LatestRelease))
+            {
+                if (updateDialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+                updateAccepted = true;
+            }
+
+            using var downloadTimeout = new CancellationTokenSource(TimeSpan.FromMinutes(30));
+            using var downloadDialog = new UpdateDownloadForm(
+                (downloadProgress, statusProgress, cancellationToken) => _updateService.DownloadAndPrepareAsync(
+                    result.LatestRelease,
+                    downloadProgress,
+                    statusProgress,
+                    cancellationToken),
+                downloadTimeout.Token);
+
+            if (downloadDialog.ShowDialog(this) != DialogResult.OK || downloadDialog.PreparedUpdate is null)
+            {
+                if (downloadDialog.Error is not null)
+                    MessageBox.Show(this, $"The update could not be downloaded or prepared: {downloadDialog.Error.Message}", "Update failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            downloadedUpdate = downloadDialog.PreparedUpdate;
+            _grid.EndEdit();
+            if (BindingContext?[_bindingList] is CurrencyManager currencyManager)
+                currencyManager.EndCurrentEdit();
+
+            if (_hasUnsavedChanges && MessageBox.Show(
+                    this,
+                    "The ConfigEditor must close to install the update. Any unsaved changes will be lost. Continue?",
+                    "Unsaved changes",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning) != DialogResult.Yes)
+                return;
+
+            StartUpdater(downloadedUpdate);
+            downloadedUpdate = null;
+        }
+        catch (OperationCanceledException) when (!manual)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (manual || updateAccepted)
+                MessageBox.Show(this, $"Unable to check for updates: {ex.Message}", "Check for updates", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            _updateWorkflowRunning = false;
+            if (downloadedUpdate is not null)
+            {
+                try
+                {
+                    UpdatePackageManager.TryDeleteStagingDirectory(
+                        Path.Combine(Path.GetTempPath(), "AutoRefreshHDR", "Updates"),
+                        downloadedUpdate.StagingDirectory);
+                }
+                catch (IOException)
+                {
+                }
+                catch (UnauthorizedAccessException)
+                {
+                }
+            }
+        }
+    }
+
+    private void StartUpdater(PreparedUpdate preparedUpdate)
+    {
+        var updaterPath = Path.Combine(preparedUpdate.PackageDirectory, "AutoRefreshHDR.Updater.exe");
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = updaterPath,
+            WorkingDirectory = preparedUpdate.PackageDirectory,
+            UseShellExecute = false
+        };
+        startInfo.ArgumentList.Add("--install-directory");
+        startInfo.ArgumentList.Add(AppContext.BaseDirectory);
+        startInfo.ArgumentList.Add("--package-directory");
+        startInfo.ArgumentList.Add(preparedUpdate.PackageDirectory);
+        startInfo.ArgumentList.Add("--editor-process-id");
+        startInfo.ArgumentList.Add(Environment.ProcessId.ToString());
+        startInfo.ArgumentList.Add("--restart-main-app");
+        startInfo.ArgumentList.Add(IsMainAppRunningFromInstallDirectory().ToString());
+
+        if (Process.Start(startInfo) is null)
+            throw new InvalidOperationException("The update helper could not be started.");
+
+        Close();
+    }
+
+    private static Version GetInstalledVersion()
+    {
+        var version = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
+        return GitHubUpdateService.NormalizeVersion(version);
+    }
+
+    private static bool IsDevelopmentBuild
+    {
+        get
+        {
+#if DEBUG
+            return true;
+#else
+            var applicationDirectory = Path.GetFullPath(AppContext.BaseDirectory);
+            return applicationDirectory.Contains(
+                $"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}",
+                StringComparison.OrdinalIgnoreCase);
+#endif
+        }
+    }
+
+    private static bool IsMainAppRunningFromInstallDirectory()
+    {
+        var expectedPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "AutoRefreshHDR.exe"));
+        foreach (var process in Process.GetProcessesByName("AutoRefreshHDR"))
+        {
+            using (process)
+            {
+                try
+                {
+                    if (string.Equals(Path.GetFullPath(process.MainModule?.FileName ?? string.Empty), expectedPath, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+                catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+                {
+                }
+            }
+        }
+
+        return false;
     }
 
     private sealed class AboutForm : Form
@@ -250,12 +443,7 @@ public class ConfigEditorForm : Form
                 AutoSize = true,
                 Anchor = AnchorStyles.Right
             };
-            checkUpdatesButton.Click += (_, _) => MessageBox.Show(
-                this,
-                "Update checking will be available in a future version.",
-                "Check for updates",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            checkUpdatesButton.Click += (_, _) => DialogResult = DialogResult.Retry;
             layout.Controls.Add(checkUpdatesButton, 0, 4);
 
             Controls.Add(layout);
@@ -289,6 +477,7 @@ public class ConfigEditorForm : Form
             _grid.DataSource = _bindingList;
 
             _saveButton.Enabled = true;
+            _hasUnsavedChanges = false;
         }
         catch (Exception ex)
         {
@@ -347,6 +536,7 @@ public class ConfigEditorForm : Form
     private void GridOnCellValueChanged(object? sender, DataGridViewCellEventArgs e)
     {
         if (e.RowIndex < 0) return;
+        _hasUnsavedChanges = true;
 
         var changedColumn = _grid.Columns[e.ColumnIndex];
         if (changedColumn.DataPropertyName != nameof(ProgramDisplayConfig.Hdr)) return;
@@ -425,6 +615,7 @@ public class ConfigEditorForm : Form
             OnlyWhenFullscreen = false
         };
         _bindingList.Add(newConfig);
+        _hasUnsavedChanges = true;
 
         var newIndex = _bindingList.IndexOf(newConfig);
         if (newIndex >= 0 && newIndex < _grid.Rows.Count)
@@ -466,6 +657,7 @@ public class ConfigEditorForm : Form
                 Active = true,
                 OnlyWhenFullscreen = false
             });
+            _hasUnsavedChanges = true;
         }
     }
 
@@ -476,6 +668,7 @@ public class ConfigEditorForm : Form
         if (item != null)
         {
             _bindingList.Remove(item);
+            _hasUnsavedChanges = true;
         }
     }
 
@@ -522,6 +715,7 @@ public class ConfigEditorForm : Form
         try
         {
             _configService.SaveConfig(_configPath, _currentConfig);
+            _hasUnsavedChanges = false;
             _configService.RestartMainApp(_configPath);
         }
         catch (Exception ex)

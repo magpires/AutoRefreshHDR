@@ -27,6 +27,8 @@ AutoRefreshHDR automatically changes selected display settings while configured 
 
 The Config Editor and AutoRefreshHDR use the `appsettings.json` file beside the executables. The release also includes `RestartAutoRefreshHDR.bat`, which the editor uses to restart the background app.
 
+The Config Editor checks for stable updates in the background when it opens. If a newer release is available, you can install it immediately or choose **Remind me later**. Updates replace the application bundle and preserve your existing `appsettings.json`. You can also check manually from **Help > About...**. Existing installations must install the first update-enabled release manually once.
+
 <!-- TODO: Add a screenshot of the extracted release folder showing ConfigEditor.exe, AutoRefreshHDR.exe, appsettings.json, the batch files, and the Utils subfolder. Save it as imgs/readme/release-folder.png. -->
 ![Extracted release folder structure](imgs/readme/release-folder.png)
 

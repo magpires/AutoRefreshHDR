@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Shared\Shared.csproj" />
+    <ProjectReference Include="..\UpdateCore\UpdateCore.csproj" />
   </ItemGroup>
 
 </Project>
