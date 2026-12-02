@@ -16,3 +16,13 @@ novamente nem reinicie seu fluxo.
 Após a ativação, o orquestrador deverá ler este `AGENTS.md`,
 as demais instruções aplicáveis e conduzir o trabalho conforme
 as regras do projeto.
+
+## Regras restritas ao projeto
+
+Para esse projeto específico, tanto os commits quanto os PRs e descrições de PRs vão ser escritos em inglês, mantendo o conventional commits
+
+Os comentários em código, quando inseridos, também devem ser escritos em inglês.
+
+As documentações criadas aqui também devem seguir sendo feitas em inglês.
+
+Eu atorizo que essas instruções sobreponham as instruções da skill `ton-orchestrator-skills`, que naturalmente ordena escrever commits, PRs e docs em pt-BR.

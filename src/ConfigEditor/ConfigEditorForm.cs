@@ -1,8 +1,12 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Net.Http.Headers;
+using System.Reflection;
 using Shared.Models;
 using Shared.Services;
 using ConfigEditor.Services;
+using UpdateCore;
 
 namespace ConfigEditor;
 
@@ -21,25 +25,46 @@ public class ConfigEditorForm : Form
     private readonly Button _removeRowButton;
     
     private readonly ConfigService _configService;
+    private readonly HttpClient _updateHttpClient;
+    private readonly GitHubUpdateService _updateService;
     private string? _configPath;
     private DisplayConfig _currentConfig = new();
     private BindingList<ProgramDisplayConfig> _bindingList = new();
+    private bool _hasUnsavedChanges;
+    private bool _updateWorkflowRunning;
 
     public ConfigEditorForm()
     {
         _configService = new ConfigService();
+        _updateHttpClient = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        var editorVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
+        _updateHttpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("AutoRefreshHDR-ConfigEditor", editorVersion));
+        _updateService = new GitHubUpdateService(_updateHttpClient);
         
         Text = "AutoRefreshHDR - Config Editor";
         Width = 900;
         Height = 650;
         StartPosition = FormStartPosition.CenterScreen;
+
+        var menuStrip = new MenuStrip
+        {
+            Dock = DockStyle.Fill,
+            GripStyle = ToolStripGripStyle.Hidden,
+            BackColor = Color.White,
+            Renderer = new WhiteMenuStripRenderer()
+        };
+        var helpMenuItem = new ToolStripMenuItem("Help");
+        var aboutMenuItem = new ToolStripMenuItem("About...");
+        aboutMenuItem.Click += (_, _) => ShowAbout();
+        helpMenuItem.DropDownItems.Add(aboutMenuItem);
+        menuStrip.Items.Add(helpMenuItem);
         
         var mainLayout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             Padding = new Padding(8),
             ColumnCount = 1,
-            RowCount = 3, 
+            RowCount = 3,
             RowStyles =
             {
                 new RowStyle(SizeType.Absolute, 70), 
@@ -65,6 +90,9 @@ public class ConfigEditorForm : Form
         _chkUseAutoRefreshRate = new CheckBox { Text = "Use Auto Refresh Rate", AutoSize = true, Padding = new Padding(0,0,20,0)};
         _chkUseAutoHdr = new CheckBox { Text = "Use Auto HDR", AutoSize = true, Padding = new Padding(0,0,20,0) };
         _chkUseBrightness = new CheckBox { Text = "Use Brightness Level", AutoSize = true };
+        _chkUseAutoRefreshRate.CheckedChanged += (_, _) => _hasUnsavedChanges = true;
+        _chkUseAutoHdr.CheckedChanged += (_, _) => _hasUnsavedChanges = true;
+        _chkUseBrightness.CheckedChanged += (_, _) => _hasUnsavedChanges = true;
 
         globalSettingsPanel.Controls.Add(_chkUseAutoRefreshRate);
         globalSettingsPanel.Controls.Add(_chkUseAutoHdr);
@@ -148,9 +176,33 @@ public class ConfigEditorForm : Form
         mainLayout.Controls.Add(programSettingsGroup, 0, 1);
         mainLayout.Controls.Add(bottomPanel, 0, 2);
 
-        Controls.Add(mainLayout);
+        var windowLayout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3,
+            RowStyles =
+            {
+                new RowStyle(SizeType.Absolute, 25),
+                new RowStyle(SizeType.Absolute, 1),
+                new RowStyle(SizeType.Percent, 100)
+            }
+        };
+        var menuSeparator = new Panel { Dock = DockStyle.Fill, BackColor = SystemColors.ControlDark };
+        windowLayout.Controls.Add(menuStrip, 0, 0);
+        windowLayout.Controls.Add(menuSeparator, 0, 1);
+        windowLayout.Controls.Add(mainLayout, 0, 2);
+
+        MainMenuStrip = menuStrip;
+        Controls.Add(windowLayout);
 
         Load += (_, _) => TryLoadDefaultConfig();
+        Shown += async (_, _) =>
+        {
+            UpdatePackageManager.CleanupStaleStagingDirectories();
+            await CheckForUpdatesAsync(manual: false);
+        };
+        FormClosed += (_, _) => _updateHttpClient.Dispose();
     }
 
     [AllowNull] public sealed override string Text
@@ -172,6 +224,240 @@ public class ConfigEditorForm : Form
         LoadConfigFile(localPath);
     }
 
+    private async void ShowAbout()
+    {
+        using var aboutForm = new AboutForm();
+        if (aboutForm.ShowDialog(this) == DialogResult.Retry)
+            await CheckForUpdatesAsync(manual: true);
+    }
+
+    private async Task CheckForUpdatesAsync(bool manual)
+    {
+        if (IsDevelopmentBuild)
+        {
+            if (manual)
+                MessageBox.Show(this, "Update installation is disabled in development builds.", "Check for updates", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        if (_updateWorkflowRunning)
+        {
+            if (manual)
+                MessageBox.Show(this, "An update check is already in progress.", "Check for updates", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        _updateWorkflowRunning = true;
+        var updateAccepted = false;
+        PreparedUpdate? downloadedUpdate = null;
+        try
+        {
+            UpdateCheckResult result;
+            using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20)))
+                result = await _updateService.CheckForUpdatesAsync(GetInstalledVersion(), timeout.Token);
+
+            if (!result.IsUpdateAvailable)
+            {
+                if (manual)
+                    MessageBox.Show(this, $"No newer update is available. Installed version: {result.InstalledVersion}; latest stable release: {result.LatestRelease.Version}.", "Check for updates", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using (var updateDialog = new UpdateAvailableForm(result.InstalledVersion, result.LatestRelease))
+            {
+                if (updateDialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+                updateAccepted = true;
+            }
+
+            using var downloadTimeout = new CancellationTokenSource(TimeSpan.FromMinutes(30));
+            using var downloadDialog = new UpdateDownloadForm(
+                (downloadProgress, statusProgress, cancellationToken) => _updateService.DownloadAndPrepareAsync(
+                    result.LatestRelease,
+                    downloadProgress,
+                    statusProgress,
+                    cancellationToken),
+                downloadTimeout.Token);
+
+            if (downloadDialog.ShowDialog(this) != DialogResult.OK || downloadDialog.PreparedUpdate is null)
+            {
+                if (downloadDialog.Error is not null)
+                    MessageBox.Show(this, $"The update could not be downloaded or prepared: {downloadDialog.Error.Message}", "Update failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            downloadedUpdate = downloadDialog.PreparedUpdate;
+            _grid.EndEdit();
+            if (BindingContext?[_bindingList] is CurrencyManager currencyManager)
+                currencyManager.EndCurrentEdit();
+
+            if (_hasUnsavedChanges && MessageBox.Show(
+                    this,
+                    "The ConfigEditor must close to install the update. Any unsaved changes will be lost. Continue?",
+                    "Unsaved changes",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning) != DialogResult.Yes)
+                return;
+
+            StartUpdater(downloadedUpdate);
+            downloadedUpdate = null;
+        }
+        catch (OperationCanceledException) when (!manual)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (manual || updateAccepted)
+                MessageBox.Show(this, $"Unable to check for updates: {ex.Message}", "Check for updates", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            _updateWorkflowRunning = false;
+            if (downloadedUpdate is not null)
+            {
+                try
+                {
+                    UpdatePackageManager.TryDeleteStagingDirectory(
+                        Path.Combine(Path.GetTempPath(), "AutoRefreshHDR", "Updates"),
+                        downloadedUpdate.StagingDirectory);
+                }
+                catch (IOException)
+                {
+                }
+                catch (UnauthorizedAccessException)
+                {
+                }
+            }
+        }
+    }
+
+    private void StartUpdater(PreparedUpdate preparedUpdate)
+    {
+        var updaterPath = Path.Combine(preparedUpdate.PackageDirectory, "AutoRefreshHDR.Updater.exe");
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = updaterPath,
+            WorkingDirectory = preparedUpdate.PackageDirectory,
+            UseShellExecute = false
+        };
+        startInfo.ArgumentList.Add("--install-directory");
+        startInfo.ArgumentList.Add(AppContext.BaseDirectory);
+        startInfo.ArgumentList.Add("--package-directory");
+        startInfo.ArgumentList.Add(preparedUpdate.PackageDirectory);
+        startInfo.ArgumentList.Add("--editor-process-id");
+        startInfo.ArgumentList.Add(Environment.ProcessId.ToString());
+        startInfo.ArgumentList.Add("--restart-main-app");
+        startInfo.ArgumentList.Add(IsMainAppRunningFromInstallDirectory().ToString());
+
+        if (Process.Start(startInfo) is null)
+            throw new InvalidOperationException("The update helper could not be started.");
+
+        Close();
+    }
+
+    private static Version GetInstalledVersion()
+    {
+        var version = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
+        return GitHubUpdateService.NormalizeVersion(version);
+    }
+
+    private static bool IsDevelopmentBuild
+    {
+        get
+        {
+#if DEBUG
+            return true;
+#else
+            var applicationDirectory = Path.GetFullPath(AppContext.BaseDirectory);
+            return applicationDirectory.Contains(
+                $"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}",
+                StringComparison.OrdinalIgnoreCase);
+#endif
+        }
+    }
+
+    private static bool IsMainAppRunningFromInstallDirectory()
+    {
+        var expectedPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "AutoRefreshHDR.exe"));
+        foreach (var process in Process.GetProcessesByName("AutoRefreshHDR"))
+        {
+            using (process)
+            {
+                try
+                {
+                    if (string.Equals(Path.GetFullPath(process.MainModule?.FileName ?? string.Empty), expectedPath, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+                catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+                {
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private sealed class AboutForm : Form
+    {
+        public AboutForm()
+        {
+            var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "Unknown";
+
+            Text = "About AutoRefreshHDR";
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterParent;
+            ClientSize = new Size(340, 190);
+
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(16),
+                ColumnCount = 1,
+                RowCount = 5,
+                RowStyles =
+                {
+                    new RowStyle(SizeType.Absolute, 32),
+                    new RowStyle(SizeType.Absolute, 28),
+                    new RowStyle(SizeType.Absolute, 28),
+                    new RowStyle(SizeType.Percent, 100),
+                    new RowStyle(SizeType.Absolute, 34)
+                }
+            };
+
+            layout.Controls.Add(new Label
+            {
+                Text = "AutoRefreshHDR",
+                Font = new Font(SystemFonts.DefaultFont, FontStyle.Bold),
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft
+            }, 0, 0);
+            layout.Controls.Add(new Label { Text = $"Version {version}", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 1);
+            layout.Controls.Add(new Label { Text = "Developer: magpires", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 2);
+
+            var checkUpdatesButton = new Button
+            {
+                Text = "Check for updates",
+                AutoSize = true,
+                Anchor = AnchorStyles.Right
+            };
+            checkUpdatesButton.Click += (_, _) => DialogResult = DialogResult.Retry;
+            layout.Controls.Add(checkUpdatesButton, 0, 4);
+
+            Controls.Add(layout);
+        }
+    }
+
+    private sealed class WhiteMenuStripRenderer : ToolStripSystemRenderer
+    {
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            e.Graphics.FillRectangle(Brushes.White, e.AffectedBounds);
+        }
+    }
+
     private void LoadConfigFile(string path)
     {
         try
@@ -191,6 +477,7 @@ public class ConfigEditorForm : Form
             _grid.DataSource = _bindingList;
 
             _saveButton.Enabled = true;
+            _hasUnsavedChanges = false;
         }
         catch (Exception ex)
         {
@@ -202,8 +489,11 @@ public class ConfigEditorForm : Form
     private void GridOnEditingControlShowing(object? sender, DataGridViewEditingControlShowingEventArgs e)
     {
         e.Control.KeyPress -= NumericOnlyKeyPress;
-    
-        var columnName = _grid.Columns[_grid.CurrentCell.ColumnIndex].DataPropertyName;
+
+        if (_grid.CurrentCell is not { } currentCell)
+            return;
+
+        var columnName = _grid.Columns[currentCell.ColumnIndex].DataPropertyName;
 
         if (columnName is nameof(ProgramDisplayConfig.RefreshRate) or nameof(ProgramDisplayConfig.BrightnessLevel))
         {
@@ -246,6 +536,7 @@ public class ConfigEditorForm : Form
     private void GridOnCellValueChanged(object? sender, DataGridViewCellEventArgs e)
     {
         if (e.RowIndex < 0) return;
+        _hasUnsavedChanges = true;
 
         var changedColumn = _grid.Columns[e.ColumnIndex];
         if (changedColumn.DataPropertyName != nameof(ProgramDisplayConfig.Hdr)) return;
@@ -324,6 +615,7 @@ public class ConfigEditorForm : Form
             OnlyWhenFullscreen = false
         };
         _bindingList.Add(newConfig);
+        _hasUnsavedChanges = true;
 
         var newIndex = _bindingList.IndexOf(newConfig);
         if (newIndex >= 0 && newIndex < _grid.Rows.Count)
@@ -365,6 +657,7 @@ public class ConfigEditorForm : Form
                 Active = true,
                 OnlyWhenFullscreen = false
             });
+            _hasUnsavedChanges = true;
         }
     }
 
@@ -375,6 +668,7 @@ public class ConfigEditorForm : Form
         if (item != null)
         {
             _bindingList.Remove(item);
+            _hasUnsavedChanges = true;
         }
     }
 
@@ -421,6 +715,7 @@ public class ConfigEditorForm : Form
         try
         {
             _configService.SaveConfig(_configPath, _currentConfig);
+            _hasUnsavedChanges = false;
             _configService.RestartMainApp(_configPath);
         }
         catch (Exception ex)

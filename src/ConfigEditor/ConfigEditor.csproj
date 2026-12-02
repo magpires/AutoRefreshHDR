@@ -8,11 +8,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>ConfigEditor</RootNamespace>
     <AssemblyName>ConfigEditor</AssemblyName>
-    <Version>2.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Shared\Shared.csproj" />
+    <ProjectReference Include="..\UpdateCore\UpdateCore.csproj" />
   </ItemGroup>
 
 </Project>

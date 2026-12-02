@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.Versioning;
 using Shared.Models;
 using Shared.Services;
 using Hanssens.Net;
@@ -6,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace AutoRefreshHDR;
 
+[SupportedOSPlatform("windows10.0.22621.0")]
 internal abstract class Program
 {
     private static void Main()
@@ -17,6 +19,10 @@ internal abstract class Program
         try
         {
             Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.Idle;
+            using var updateShutdownEvent = new EventWaitHandle(
+                false,
+                EventResetMode.AutoReset,
+                UpdateShutdownSignal.GetEventName(Environment.ProcessId));
 
             var configuration = new ConfigurationBuilder()
                 .AddJsonFile("appsettings.json", false, true)
@@ -58,8 +64,20 @@ internal abstract class Program
             
             while (true)
             {
+                if (updateShutdownEvent.WaitOne(0))
+                {
+                    RestoreDisplaySettings(displayConfig, hdrActivated, refreshRateChange, brightnessLevelChange, currentRefreshRate, currentBrightnessLevel);
+                    return;
+                }
+
                 while (processCount == GetProcessCount() && !HasAnyFullscreenProgram(fullscreenConfigs))
-                    Thread.Sleep(1000);
+                {
+                    if (updateShutdownEvent.WaitOne(1000))
+                    {
+                        RestoreDisplaySettings(displayConfig, hdrActivated, refreshRateChange, brightnessLevelChange, currentRefreshRate, currentBrightnessLevel);
+                        return;
+                    }
+                }
 
                 processCount = GetProcessCount();
 
@@ -109,6 +127,12 @@ internal abstract class Program
 
                     while (Process.GetProcessesByName(processName).Length != 0)
                     {
+                        if (updateShutdownEvent.WaitOne(0))
+                        {
+                            RestoreDisplaySettings(displayConfig, hdrActivated, refreshRateChange, brightnessLevelChange, currentRefreshRate, currentBrightnessLevel);
+                            return;
+                        }
+
                         if (programDisplayConfig.OnlyWhenFullscreen &&
                             !DisplaySettingsManagerService.IsProcessFullscreen(configuredProgramName))
                         {
@@ -134,7 +158,11 @@ internal abstract class Program
                             break;
                         }
 
-                        Thread.Sleep(1000);
+                        if (updateShutdownEvent.WaitOne(1000))
+                        {
+                            RestoreDisplaySettings(displayConfig, hdrActivated, refreshRateChange, brightnessLevelChange, currentRefreshRate, currentBrightnessLevel);
+                            return;
+                        }
                     }
                         
                     if (hdrActivated == false && refreshRateChange == false && brightnessLevelChange == false) continue;
@@ -165,6 +193,31 @@ internal abstract class Program
         {
             MessageBox.Show(e.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+    }
+
+    private static void RestoreDisplaySettings(
+        DisplayConfig displayConfig,
+        bool hdrActivated,
+        bool refreshRateChange,
+        bool brightnessLevelChange,
+        uint currentRefreshRate,
+        uint currentBrightnessLevel)
+    {
+        if (displayConfig.UseAutoHdr && hdrActivated)
+            DisplaySettingsManagerService.HdrSwitchOff();
+
+        if (displayConfig.UseAutoRefreshRate && refreshRateChange)
+            DisplaySettingsManagerService.SetRefreshRate(currentRefreshRate);
+
+        if (displayConfig.UseBrightnessLevel && brightnessLevelChange)
+        {
+            if (refreshRateChange || hdrActivated)
+                Thread.Sleep(2000);
+
+            DisplaySettingsManagerService.SetBrightness(currentBrightnessLevel);
+        }
+
+        DeleteLocalStorage();
     }
 
     /// <summary>
