@@ -20,3 +20,5 @@ as regras do projeto.
 ## Regras restritas ao projeto
 
 Para esse projeto específico, tanto os commits quanto os PRs e descrições de PRs vão ser escritos em inglês, mantendo o conventional commits
+
+Os comentários em código, quando inseridos, também devem ser escritos em inglês.

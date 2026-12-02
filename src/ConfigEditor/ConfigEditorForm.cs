@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using Shared.Models;
 using Shared.Services;
 using ConfigEditor.Services;
@@ -33,15 +34,24 @@ public class ConfigEditorForm : Form
         Width = 900;
         Height = 650;
         StartPosition = FormStartPosition.CenterScreen;
+
+        var menuStrip = new MenuStrip();
+        var helpMenuItem = new ToolStripMenuItem("Help");
+        var aboutMenuItem = new ToolStripMenuItem("About...");
+        aboutMenuItem.Click += (_, _) => new AboutForm().ShowDialog(this);
+        helpMenuItem.DropDownItems.Add(aboutMenuItem);
+        menuStrip.Items.Add(helpMenuItem);
+        MainMenuStrip = menuStrip;
         
         var mainLayout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             Padding = new Padding(8),
             ColumnCount = 1,
-            RowCount = 3, 
+            RowCount = 4,
             RowStyles =
             {
+                new RowStyle(SizeType.Absolute, 24),
                 new RowStyle(SizeType.Absolute, 70), 
                 new RowStyle(SizeType.Percent, 100),
                 new RowStyle(SizeType.Absolute, 50)
@@ -144,9 +154,10 @@ public class ConfigEditorForm : Form
         bottomPanel.Controls.Add(_saveButton);
         _saveButton.Dock = DockStyle.Right;
         
-        mainLayout.Controls.Add(globalSettingsGroup, 0, 0);
-        mainLayout.Controls.Add(programSettingsGroup, 0, 1);
-        mainLayout.Controls.Add(bottomPanel, 0, 2);
+        mainLayout.Controls.Add(menuStrip, 0, 0);
+        mainLayout.Controls.Add(globalSettingsGroup, 0, 1);
+        mainLayout.Controls.Add(programSettingsGroup, 0, 2);
+        mainLayout.Controls.Add(bottomPanel, 0, 3);
 
         Controls.Add(mainLayout);
 
@@ -170,6 +181,64 @@ public class ConfigEditorForm : Form
         }
         
         LoadConfigFile(localPath);
+    }
+
+    private sealed class AboutForm : Form
+    {
+        public AboutForm()
+        {
+            var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "Unknown";
+
+            Text = "About AutoRefreshHDR";
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterParent;
+            ClientSize = new Size(340, 190);
+
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(16),
+                ColumnCount = 1,
+                RowCount = 5,
+                RowStyles =
+                {
+                    new RowStyle(SizeType.Absolute, 32),
+                    new RowStyle(SizeType.Absolute, 28),
+                    new RowStyle(SizeType.Absolute, 28),
+                    new RowStyle(SizeType.Percent, 100),
+                    new RowStyle(SizeType.Absolute, 34)
+                }
+            };
+
+            layout.Controls.Add(new Label
+            {
+                Text = "AutoRefreshHDR",
+                Font = new Font(SystemFonts.DefaultFont, FontStyle.Bold),
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft
+            }, 0, 0);
+            layout.Controls.Add(new Label { Text = $"Version {version}", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 1);
+            layout.Controls.Add(new Label { Text = "Developer: magpires", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 2);
+
+            var checkUpdatesButton = new Button
+            {
+                Text = "Check for updates",
+                AutoSize = true,
+                Anchor = AnchorStyles.Right
+            };
+            checkUpdatesButton.Click += (_, _) => MessageBox.Show(
+                this,
+                "Update checking will be available in a future version.",
+                "Check for updates",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+            layout.Controls.Add(checkUpdatesButton, 0, 4);
+
+            Controls.Add(layout);
+        }
     }
 
     private void LoadConfigFile(string path)
