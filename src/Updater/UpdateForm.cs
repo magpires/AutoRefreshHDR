@@ -245,11 +245,15 @@ internal sealed class UpdateForm : Form
         }
 
         var editorPath = Path.Combine(_options.InstallDirectory, "ConfigEditor.exe");
-        using var editorProcess = Process.Start(new ProcessStartInfo(editorPath)
+        var editorStartInfo = new ProcessStartInfo(editorPath)
         {
             WorkingDirectory = _options.InstallDirectory,
             UseShellExecute = true
-        });
+        };
+        if (!_options.RestartMainApp)
+            editorStartInfo.ArgumentList.Add("--skip-main-app-autostart");
+
+        using var editorProcess = Process.Start(editorStartInfo);
 
         return Task.CompletedTask;
     }

@@ -29,15 +29,17 @@ public class ConfigEditorForm : Form
     private readonly GitHubUpdateService _updateService;
     private readonly Icon? _appIcon;
     private readonly bool _startInTray;
+    private readonly bool _skipMainAppAutostart;
     private string? _configPath;
     private DisplayConfig _currentConfig = new();
     private BindingList<ProgramDisplayConfig> _bindingList = new();
     private bool _hasUnsavedChanges;
     private bool _updateWorkflowRunning;
 
-    public ConfigEditorForm(bool startInTray = false)
+    public ConfigEditorForm(bool startInTray = false, bool skipMainAppAutostart = false)
     {
         _startInTray = startInTray;
+        _skipMainAppAutostart = skipMainAppAutostart;
         _configService = new ConfigService();
         _updateHttpClient = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         var editorVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
@@ -208,7 +210,8 @@ public class ConfigEditorForm : Form
             if (_startInTray)
                 Hide();
 
-            EnsureMainAppRunningOnStartup();
+            if (!_skipMainAppAutostart)
+                EnsureMainAppRunningOnStartup();
             UpdatePackageManager.CleanupStaleStagingDirectories();
             await CheckForUpdatesAsync(manual: false);
         };

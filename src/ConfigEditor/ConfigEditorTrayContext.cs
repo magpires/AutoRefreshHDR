@@ -10,9 +10,9 @@ internal sealed class ConfigEditorTrayContext : ApplicationContext
     private bool _allowEditorClose;
     private bool _isExiting;
 
-    public ConfigEditorTrayContext(bool startInTray = false)
+    public ConfigEditorTrayContext(bool startInTray = false, bool skipMainAppAutostart = false)
     {
-        _editor = new ConfigEditorForm(startInTray);
+        _editor = new ConfigEditorForm(startInTray, skipMainAppAutostart);
         _editor.FormClosing += EditorOnFormClosing;
 
         var menu = new ContextMenuStrip();

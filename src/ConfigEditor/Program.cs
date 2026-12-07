@@ -7,7 +7,9 @@ public static class Program
     {
         ApplicationConfiguration.Initialize();
         var startInTray = args.Any(argument => string.Equals(argument, "--tray", StringComparison.OrdinalIgnoreCase));
-        Application.Run(new ConfigEditorTrayContext(startInTray));
+        var skipMainAppAutostart = args.Any(argument =>
+            string.Equals(argument, "--skip-main-app-autostart", StringComparison.OrdinalIgnoreCase));
+        Application.Run(new ConfigEditorTrayContext(startInTray, skipMainAppAutostart));
     }
 
     internal static string? CurrentConfigPath { get; set; }
