@@ -199,6 +199,7 @@ public class ConfigEditorForm : Form
         Load += (_, _) => TryLoadDefaultConfig();
         Shown += async (_, _) =>
         {
+            EnsureMainAppRunningOnStartup();
             UpdatePackageManager.CleanupStaleStagingDirectories();
             await CheckForUpdatesAsync(manual: false);
         };
@@ -222,6 +223,24 @@ public class ConfigEditorForm : Form
         }
         
         LoadConfigFile(localPath);
+    }
+
+    private void EnsureMainAppRunningOnStartup()
+    {
+        try
+        {
+            var baseDir = Path.GetDirectoryName(_configPath) ?? AppContext.BaseDirectory;
+            _configService.EnsureMainAppRunning(baseDir);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                this,
+                $"Could not start AutoRefreshHDR: {ex.Message}",
+                "AutoRefreshHDR Startup",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
     }
 
     private async void ShowAbout()

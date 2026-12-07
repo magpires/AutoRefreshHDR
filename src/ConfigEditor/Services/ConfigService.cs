@@ -64,4 +64,67 @@ public class ConfigService
 
         Process.Start(startInfo);
     }
+
+    private const string MainAppProcessName = "AutoRefreshHDR";
+    private const string MainAppExecutableName = "AutoRefreshHDR.exe";
+
+    /// <summary>
+    ///     Starts AutoRefreshHDR.exe when no AutoRefreshHDR process is running in Windows.
+    /// </summary>
+    /// <returns>True if AutoRefreshHDR.exe was started; false if it is already running or missing.</returns>
+    public bool EnsureMainAppRunning(string? baseDirectory = null)
+    {
+        var targetDirectory = string.IsNullOrWhiteSpace(baseDirectory)
+            ? AppContext.BaseDirectory
+            : baseDirectory;
+
+        return EnsureMainAppRunning(targetDirectory, IsMainAppRunning, StartMainApp);
+    }
+
+    internal bool EnsureMainAppRunning(
+        string baseDirectory,
+        Func<bool> isMainAppRunning,
+        Action<string> startMainApp)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(baseDirectory);
+        ArgumentNullException.ThrowIfNull(isMainAppRunning);
+        ArgumentNullException.ThrowIfNull(startMainApp);
+
+        if (isMainAppRunning())
+            return false;
+
+        var executablePath = Path.Combine(baseDirectory, MainAppExecutableName);
+        if (!File.Exists(executablePath))
+            return false;
+
+        startMainApp(executablePath);
+        return true;
+    }
+
+    private static bool IsMainAppRunning()
+    {
+        var processes = Process.GetProcessesByName(MainAppProcessName);
+        try
+        {
+            return processes.Length > 0;
+        }
+        finally
+        {
+            foreach (var process in processes)
+                process.Dispose();
+        }
+    }
+
+    private static void StartMainApp(string executablePath)
+    {
+        var workingDirectory = Path.GetDirectoryName(executablePath) ?? AppContext.BaseDirectory;
+        var startInfo = new ProcessStartInfo(executablePath)
+        {
+            WorkingDirectory = workingDirectory,
+            UseShellExecute = true
+        };
+
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException($"Could not start {MainAppExecutableName}.");
+    }
 }

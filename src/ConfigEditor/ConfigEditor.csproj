@@ -15,4 +15,10 @@
     <ProjectReference Include="..\UpdateCore\UpdateCore.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>AutoRefreshHDR.ConfigEditor.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
 </Project>
