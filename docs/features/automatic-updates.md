@@ -13,7 +13,8 @@ The ConfigEditor checks the public GitHub Releases API for the latest stable Aut
 - The updater runs from the temporary extracted package, so it can replace the installed ConfigEditor and updater executables. It makes backups before replacing files and rolls back changed files if application fails.
 - If the target directory is not writable, the updater requests UAC elevation. If that request is canceled, it leaves the installation unchanged.
 - Before copying files, the updater signals a running AutoRefreshHDR process to restore its active display settings and exit; it force-stops it only if it does not exit within ten seconds. The auxiliary HDR tray process is also stopped before its executable is replaced.
-- On success, the updater reopens the ConfigEditor and starts AutoRefreshHDR only if it was running before the update.
+- On success, the updater reopens the ConfigEditor and starts AutoRefreshHDR only if it was running before the update. When it was stopped, the reopened editor receives `--skip-main-app-autostart` so its normal startup behavior does not change that state.
+- When restoring both applications, the updater starts AutoRefreshHDR with `--skip-config-editor` before reopening ConfigEditor. This prevents the core's normal tray startup from racing with the editor launch.
 - A failed automatic startup check is silent. A failed manual check reports the error to the user.
 
 ## Release requirements

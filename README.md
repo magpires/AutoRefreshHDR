@@ -88,7 +88,7 @@ Set a profile value to `null` if you do not want that profile to change the corr
 
 ## Starting with Windows
 
-To launch AutoRefreshHDR when you sign in, create a shortcut to `AutoRefreshHDR.exe` in your Windows Startup folder. Press `Win + R`, enter `shell:startup`, and press Enter to open the Startup folder for your user. Add the shortcut there.
+To launch AutoRefreshHDR when you sign in, create a shortcut to `AutoRefreshHDR.exe` in your Windows Startup folder. Press `Win + R`, enter `shell:startup`, and press Enter to open the Startup folder for your user. Add the shortcut there. When AutoRefreshHDR starts, it also starts ConfigEditor in tray-only mode if ConfigEditor is not already running. Use the tray icon's **Open ConfigEditor** command to show the editor.
 
 ## Stop or restart AutoRefreshHDR
 

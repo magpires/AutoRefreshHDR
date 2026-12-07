@@ -6,7 +6,7 @@ The ConfigEditor has a native top menu with `Help > About...`. The About dialog 
 
 ## Behavior
 
-- The About dialog shows the assembly version and developer `magpires`.
+- The About dialog displays the `AutoRefreshHDR` application icon beside the application title, assembly version, and developer `magpires`.
 - `Check for updates` runs the same release check used at startup.
 - The dialog reports when the installed version is current and surfaces errors from a manual check.
 

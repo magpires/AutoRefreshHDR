@@ -8,11 +8,22 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>ConfigEditor</RootNamespace>
     <AssemblyName>ConfigEditor</AssemblyName>
+    <ApplicationIcon>..\..\assets\AutoRefreshHDR.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\AutoRefreshHDR.ico" LogicalName="ConfigEditor.AutoRefreshHDR.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Shared\Shared.csproj" />
     <ProjectReference Include="..\UpdateCore\UpdateCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>AutoRefreshHDR.ConfigEditor.Tests</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 
 </Project>

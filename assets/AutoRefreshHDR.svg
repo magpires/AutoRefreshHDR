@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bgGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#162238"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#070B14"/>
+    </linearGradient>
+    <linearGradient id="rimGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0.60"/>
+    </linearGradient>
+    <linearGradient id="screenGrad1" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0A1124"/>
+      <stop offset="50%" stop-color="#162440"/>
+      <stop offset="100%" stop-color="#1D3557"/>
+    </linearGradient>
+    <linearGradient id="cyanArc1" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="55%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#67E8F9"/>
+    </linearGradient>
+    <linearGradient id="hdrArc1" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F97316"/>
+      <stop offset="55%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#FEF08A"/>
+    </linearGradient>
+    <radialGradient id="hdrCore1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFBEB" stop-opacity="1"/>
+      <stop offset="35%" stop-color="#FDE047" stop-opacity="0.90"/>
+      <stop offset="70%" stop-color="#F97316" stop-opacity="0.40"/>
+      <stop offset="100%" stop-color="#F97316" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softShadow1" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="glow1" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="64" y="64" width="896" height="896" rx="210" fill="url(#bgGrad1)" filter="url(#softShadow1)"/>
+  <rect x="68" y="68" width="888" height="888" rx="206" fill="none" stroke="url(#rimGrad1)" stroke-width="8"/>
+
+  <!-- Monitor -->
+  <rect x="176" y="216" width="672" height="444" rx="54" fill="#0B1120" stroke="#CBD5E1" stroke-opacity="0.90" stroke-width="28"/>
+  <rect x="204" y="244" width="616" height="388" rx="30" fill="url(#screenGrad1)"/>
+  <path d="M452 660 L572 660 L592 748 L432 748 Z" fill="#94A3B8"/>
+  <rect x="348" y="742" width="328" height="38" rx="19" fill="#CBD5E1"/>
+
+  <!-- Refresh + HDR dual arcs -->
+  <circle cx="384.08" cy="442.47" r="22" fill="#2563EB"/>
+  <path d="M 384.08 442.47 A 128 128 0 0 1 597.65 342.88" fill="none" stroke="url(#cyanArc1)" stroke-width="44" stroke-linecap="butt"/>
+  <path d="M 625.02 309.49 L 645.06 385.57 L 567.31 373.58 Z" fill="#67E8F9"/>
+
+  <circle cx="639.92" cy="433.53" r="22" fill="#F97316"/>
+  <path d="M 639.92 433.53 A 128 128 0 0 1 426.35 533.12" fill="none" stroke="url(#hdrArc1)" stroke-width="44" stroke-linecap="butt"/>
+  <path d="M 398.98 566.51 L 378.94 490.43 L 456.69 502.42 Z" fill="#FEF08A"/>
+
+  <!-- Center HDR Star -->
+  <circle cx="512" cy="438" r="88" fill="url(#hdrCore1)"/>
+  <path d="M 512 368 C 522 416, 534 428, 582 438 C 534 448, 522 460, 512 508 C 502 460, 490 448, 442 438 C 490 428, 502 416, 512 368 Z" fill="#FFFBEB" filter="url(#glow1)"/>
+</svg>

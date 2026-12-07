@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UpdateCore", "src\UpdateCor
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoRefreshHDR.Updater", "src\Updater\AutoRefreshHDR.Updater.csproj", "{8AA8CB85-1012-4AE9-9F61-E9F572A2016A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoRefreshHDR.ConfigEditor.Tests", "tests\AutoRefreshHDR.ConfigEditor.Tests\AutoRefreshHDR.ConfigEditor.Tests.csproj", "{D08DD41E-61B9-48CE-A86A-83E10DF58681}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -88,6 +90,7 @@ Global
 		{BCF562CC-CAE0-4AE1-BC26-B625CE0A54B3}.Release|x64.ActiveCfg = Release|Any CPU
 		{BCF562CC-CAE0-4AE1-BC26-B625CE0A54B3}.Release|x64.Build.0 = Release|Any CPU
 		{BCF562CC-CAE0-4AE1-BC26-B625CE0A54B3}.Release|x86.ActiveCfg = Release|Any CPU
+		{BCF562CC-CAE0-4AE1-BC26-B625CE0A54B3}.Release|x86.Build.0 = Release|Any CPU
 		{8AA8CB85-1012-4AE9-9F61-E9F572A2016A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{8AA8CB85-1012-4AE9-9F61-E9F572A2016A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8AA8CB85-1012-4AE9-9F61-E9F572A2016A}.Debug|x64.ActiveCfg = Debug|Any CPU
@@ -100,7 +103,18 @@ Global
 		{8AA8CB85-1012-4AE9-9F61-E9F572A2016A}.Release|x64.Build.0 = Release|Any CPU
 		{8AA8CB85-1012-4AE9-9F61-E9F572A2016A}.Release|x86.ActiveCfg = Release|Any CPU
 		{8AA8CB85-1012-4AE9-9F61-E9F572A2016A}.Release|x86.Build.0 = Release|Any CPU
-		{BCF562CC-CAE0-4AE1-BC26-B625CE0A54B3}.Release|x86.Build.0 = Release|Any CPU
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681}.Debug|x64.Build.0 = Debug|Any CPU
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681}.Debug|x86.Build.0 = Debug|Any CPU
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681}.Release|x64.ActiveCfg = Release|Any CPU
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681}.Release|x64.Build.0 = Release|Any CPU
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681}.Release|x86.ActiveCfg = Release|Any CPU
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -110,6 +124,7 @@ Global
 		{4C2DFAFC-AC2A-437A-ACDF-F55CE729F574} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{BCF562CC-CAE0-4AE1-BC26-B625CE0A54B3} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{8AA8CB85-1012-4AE9-9F61-E9F572A2016A} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{D08DD41E-61B9-48CE-A86A-83E10DF58681} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {1EF80A54-2EDA-48FC-925C-6AB3F669498F}

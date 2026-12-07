@@ -10,7 +10,7 @@ namespace AutoRefreshHDR;
 [SupportedOSPlatform("windows10.0.22621.0")]
 internal abstract class Program
 {
-    private static void Main()
+    private static void Main(string[] args)
     {
         var processCount = 0;
 
@@ -32,6 +32,9 @@ internal abstract class Program
 
             if (displayConfig is { UseAutoRefreshRate: false, UseAutoHdr: false, UseBrightnessLevel: false })
                 Environment.Exit(0);
+
+            if (!args.Contains("--skip-config-editor", StringComparer.OrdinalIgnoreCase))
+                EnsureConfigEditorTrayRunning();
             
             var currentRefreshRate = DisplaySettingsManagerService.GetCurrentRefreshRate();
             var currentBrightnessLevel = DisplaySettingsManagerService.GetCurrentBrightness();
@@ -345,5 +348,44 @@ internal abstract class Program
             process.Dispose();
 
         return count;
+    }
+
+    private static void EnsureConfigEditorTrayRunning()
+    {
+        var editorProcesses = Process.GetProcessesByName("ConfigEditor");
+        try
+        {
+            if (editorProcesses.Length > 0)
+                return;
+        }
+        finally
+        {
+            foreach (var process in editorProcesses)
+                process.Dispose();
+        }
+
+        var editorPath = Path.Combine(AppContext.BaseDirectory, "ConfigEditor.exe");
+        if (!File.Exists(editorPath))
+            return;
+
+        var startInfo = new ProcessStartInfo(editorPath)
+        {
+            WorkingDirectory = AppContext.BaseDirectory,
+            UseShellExecute = true
+        };
+        startInfo.ArgumentList.Add("--tray");
+
+        try
+        {
+            using var editorProcess = Process.Start(startInfo);
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            MessageBox.Show(
+                $"Could not start ConfigEditor in the system tray: {ex.Message}",
+                "AutoRefreshHDR Startup",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
     }
 }

@@ -230,22 +230,30 @@ internal sealed class UpdateForm : Form
 
     private Task RestartApplicationsAsync()
     {
-        var editorPath = Path.Combine(_options.InstallDirectory, "ConfigEditor.exe");
-        Process.Start(new ProcessStartInfo(editorPath)
-        {
-            WorkingDirectory = _options.InstallDirectory,
-            UseShellExecute = true
-        });
-
+        // Start AutoRefreshHDR before ConfigEditor so ConfigEditor sees it running and avoids a duplicate launch.
         if (_options.RestartMainApp)
         {
             var mainAppPath = Path.Combine(_options.InstallDirectory, "AutoRefreshHDR.exe");
-            Process.Start(new ProcessStartInfo(mainAppPath)
+            var startInfo = new ProcessStartInfo(mainAppPath)
             {
                 WorkingDirectory = _options.InstallDirectory,
                 UseShellExecute = true
-            });
+            };
+            startInfo.ArgumentList.Add("--skip-config-editor");
+
+            using var mainProcess = Process.Start(startInfo);
         }
+
+        var editorPath = Path.Combine(_options.InstallDirectory, "ConfigEditor.exe");
+        var editorStartInfo = new ProcessStartInfo(editorPath)
+        {
+            WorkingDirectory = _options.InstallDirectory,
+            UseShellExecute = true
+        };
+        if (!_options.RestartMainApp)
+            editorStartInfo.ArgumentList.Add("--skip-main-app-autostart");
+
+        using var editorProcess = Process.Start(editorStartInfo);
 
         return Task.CompletedTask;
     }

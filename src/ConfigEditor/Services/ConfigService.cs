@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Shared.Models;
+using Shared.Services;
 
 namespace ConfigEditor.Services;
 
@@ -43,25 +44,130 @@ public class ConfigService
         SaveConfig(path, emptyConfig);
     }
 
-    public void RestartMainApp(string configPath)
+    public async Task RestartMainAppAsync(string baseDirectory)
     {
-        var autoRefreshDir = Path.GetDirectoryName(configPath) ?? AppContext.BaseDirectory;
-        var batPath = Path.Combine(autoRefreshDir, "RestartAutoRefreshHDR.bat");
+        var executablePath = Path.Combine(baseDirectory, MainAppExecutableName);
+        if (!File.Exists(executablePath))
+            throw new FileNotFoundException($"{MainAppExecutableName} not found in {baseDirectory}", executablePath);
 
-        if (!File.Exists(batPath))
-        {
-            throw new FileNotFoundException($"RestartAutoRefreshHDR.bat not found in {autoRefreshDir}", batPath);
-        }
+        await StopMainAppAsync(baseDirectory);
 
         var startInfo = new ProcessStartInfo
         {
-            FileName = "cmd.exe",
-            Arguments = $"/c \"{batPath}\"",
-            WorkingDirectory = autoRefreshDir,
-            UseShellExecute = false,
-            CreateNoWindow = true
+            FileName = executablePath,
+            WorkingDirectory = baseDirectory,
+            UseShellExecute = true
         };
 
-        Process.Start(startInfo);
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException($"Could not start {MainAppExecutableName}.");
+    }
+
+    public async Task StopMainAppAsync(string baseDirectory)
+    {
+        var expectedPath = Path.GetFullPath(Path.Combine(baseDirectory, MainAppExecutableName));
+        foreach (var process in Process.GetProcessesByName(MainAppProcessName))
+        {
+            using (process)
+            {
+                string? processPath;
+                try
+                {
+                    processPath = process.MainModule?.FileName;
+                }
+                catch (InvalidOperationException)
+                {
+                    continue;
+                }
+                catch (System.ComponentModel.Win32Exception)
+                {
+                    continue;
+                }
+
+                if (processPath is null || !string.Equals(
+                        Path.GetFullPath(processPath), expectedPath, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                try
+                {
+                    using var shutdownEvent = EventWaitHandle.OpenExisting(UpdateShutdownSignal.GetEventName(process.Id));
+                    shutdownEvent.Set();
+                    await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+                }
+                catch (WaitHandleCannotBeOpenedException)
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync();
+                }
+                catch (TimeoutException)
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync();
+                }
+            }
+        }
+    }
+
+    private const string MainAppProcessName = "AutoRefreshHDR";
+    private const string MainAppExecutableName = "AutoRefreshHDR.exe";
+
+    /// <summary>
+    ///     Starts AutoRefreshHDR.exe when no AutoRefreshHDR process is running in Windows.
+    /// </summary>
+    /// <returns>True if AutoRefreshHDR.exe was started; false if it is already running or missing.</returns>
+    public bool EnsureMainAppRunning(string? baseDirectory = null)
+    {
+        var targetDirectory = string.IsNullOrWhiteSpace(baseDirectory)
+            ? AppContext.BaseDirectory
+            : baseDirectory;
+
+        return EnsureMainAppRunning(targetDirectory, IsMainAppRunning, StartMainApp);
+    }
+
+    internal bool EnsureMainAppRunning(
+        string baseDirectory,
+        Func<bool> isMainAppRunning,
+        Action<string> startMainApp)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(baseDirectory);
+        ArgumentNullException.ThrowIfNull(isMainAppRunning);
+        ArgumentNullException.ThrowIfNull(startMainApp);
+
+        if (isMainAppRunning())
+            return false;
+
+        var executablePath = Path.Combine(baseDirectory, MainAppExecutableName);
+        if (!File.Exists(executablePath))
+            return false;
+
+        startMainApp(executablePath);
+        return true;
+    }
+
+    private static bool IsMainAppRunning()
+    {
+        var processes = Process.GetProcessesByName(MainAppProcessName);
+        try
+        {
+            return processes.Length > 0;
+        }
+        finally
+        {
+            foreach (var process in processes)
+                process.Dispose();
+        }
+    }
+
+    private static void StartMainApp(string executablePath)
+    {
+        var workingDirectory = Path.GetDirectoryName(executablePath) ?? AppContext.BaseDirectory;
+        var startInfo = new ProcessStartInfo(executablePath)
+        {
+            WorkingDirectory = workingDirectory,
+            UseShellExecute = true
+        };
+
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException($"Could not start {MainAppExecutableName}.");
     }
 }
