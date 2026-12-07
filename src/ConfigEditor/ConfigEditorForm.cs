@@ -220,6 +220,16 @@ public class ConfigEditorForm : Form
         return stream is null ? null : new Icon(stream);
     }
 
+    internal static Bitmap? LoadAppIconBitmap(int size)
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("ConfigEditor.AutoRefreshHDR.ico");
+        if (stream is null)
+            return null;
+
+        using var sizedIcon = new Icon(stream, new Size(size, size));
+        return sizedIcon.ToBitmap();
+    }
+
     [AllowNull] public sealed override string Text
     {
         get => base.Text;
@@ -430,8 +440,11 @@ public class ConfigEditorForm : Form
         return false;
     }
 
-    private sealed class AboutForm : Form
+    internal sealed class AboutForm : Form
     {
+        private readonly Bitmap? _logoBitmap;
+        private readonly Font _titleFont;
+
         public AboutForm()
         {
             var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "Unknown";
@@ -442,44 +455,118 @@ public class ConfigEditorForm : Form
             MinimizeBox = false;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(340, 190);
+            ClientSize = new Size(380, 184);
+
+            _logoBitmap = LoadAppIconBitmap(128);
+            _titleFont = new Font(SystemFonts.DefaultFont.FontFamily, 11.5f, FontStyle.Bold);
 
             var layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                Padding = new Padding(16),
+                Padding = new Padding(20, 18, 20, 16),
                 ColumnCount = 1,
-                RowCount = 5,
+                RowCount = 3,
                 RowStyles =
                 {
-                    new RowStyle(SizeType.Absolute, 32),
-                    new RowStyle(SizeType.Absolute, 28),
-                    new RowStyle(SizeType.Absolute, 28),
                     new RowStyle(SizeType.Percent, 100),
-                    new RowStyle(SizeType.Absolute, 34)
+                    new RowStyle(SizeType.Absolute, 14),
+                    new RowStyle(SizeType.Absolute, 32)
                 }
             };
 
-            layout.Controls.Add(new Label
+            var contentPanel = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                Margin = Padding.Empty,
+                ColumnCount = 2,
+                RowCount = 1,
+                ColumnStyles =
+                {
+                    new ColumnStyle(SizeType.Absolute, 84),
+                    new ColumnStyle(SizeType.Percent, 100)
+                }
+            };
+
+            var iconBox = new PictureBox
+            {
+                Image = _logoBitmap,
+                Size = new Size(68, 68),
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Margin = new Padding(0, 2, 16, 0),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left
+            };
+
+            var infoPanel = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                Margin = Padding.Empty,
+                ColumnCount = 1,
+                RowCount = 4,
+                RowStyles =
+                {
+                    new RowStyle(SizeType.AutoSize),
+                    new RowStyle(SizeType.AutoSize),
+                    new RowStyle(SizeType.AutoSize),
+                    new RowStyle(SizeType.Percent, 100)
+                }
+            };
+
+            infoPanel.Controls.Add(new Label
             {
                 Text = "AutoRefreshHDR",
-                Font = new Font(SystemFonts.DefaultFont, FontStyle.Bold),
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft
+                Font = _titleFont,
+                AutoSize = true,
+                Margin = new Padding(0, 0, 0, 6)
             }, 0, 0);
-            layout.Controls.Add(new Label { Text = $"Version {version}", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 1);
-            layout.Controls.Add(new Label { Text = "Developer: magpires", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 2);
+            infoPanel.Controls.Add(new Label
+            {
+                Text = $"Version {version}",
+                AutoSize = true,
+                Margin = new Padding(0, 0, 0, 4)
+            }, 0, 1);
+            infoPanel.Controls.Add(new Label
+            {
+                Text = "Developer: magpires",
+                AutoSize = true,
+                ForeColor = SystemColors.GrayText,
+                Margin = Padding.Empty
+            }, 0, 2);
+
+            contentPanel.Controls.Add(iconBox, 0, 0);
+            contentPanel.Controls.Add(infoPanel, 1, 0);
+            layout.Controls.Add(contentPanel, 0, 0);
+
+            var divider = new Panel
+            {
+                Height = 1,
+                Dock = DockStyle.Top,
+                Margin = new Padding(0, 6, 0, 6),
+                BackColor = Color.FromArgb(220, 224, 230)
+            };
+            layout.Controls.Add(divider, 0, 1);
 
             var checkUpdatesButton = new Button
             {
                 Text = "Check for updates",
                 AutoSize = true,
-                Anchor = AnchorStyles.Right
+                Padding = new Padding(8, 2, 8, 2),
+                Anchor = AnchorStyles.Right | AnchorStyles.Bottom
             };
             checkUpdatesButton.Click += (_, _) => DialogResult = DialogResult.Retry;
-            layout.Controls.Add(checkUpdatesButton, 0, 4);
+            layout.Controls.Add(checkUpdatesButton, 0, 2);
 
             Controls.Add(layout);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _logoBitmap?.Dispose();
+                _titleFont.Dispose();
+            }
+
+            base.Dispose(disposing);
         }
     }
 
