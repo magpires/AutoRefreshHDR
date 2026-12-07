@@ -10,9 +10,9 @@ internal sealed class ConfigEditorTrayContext : ApplicationContext
     private bool _allowEditorClose;
     private bool _isExiting;
 
-    public ConfigEditorTrayContext()
+    public ConfigEditorTrayContext(bool startInTray = false)
     {
-        _editor = new ConfigEditorForm();
+        _editor = new ConfigEditorForm(startInTray);
         _editor.FormClosing += EditorOnFormClosing;
 
         var menu = new ContextMenuStrip();
@@ -31,7 +31,10 @@ internal sealed class ConfigEditorTrayContext : ApplicationContext
         };
         _trayIcon.DoubleClick += (_, _) => OpenEditor();
 
-        OpenEditor();
+        if (!startInTray)
+            OpenEditor();
+        else
+            _editor.Show();
     }
 
     private void OpenEditor()
