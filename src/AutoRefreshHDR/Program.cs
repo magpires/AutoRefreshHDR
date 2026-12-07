@@ -10,7 +10,7 @@ namespace AutoRefreshHDR;
 [SupportedOSPlatform("windows10.0.22621.0")]
 internal abstract class Program
 {
-    private static void Main()
+    private static void Main(string[] args)
     {
         var processCount = 0;
 
@@ -33,7 +33,8 @@ internal abstract class Program
             if (displayConfig is { UseAutoRefreshRate: false, UseAutoHdr: false, UseBrightnessLevel: false })
                 Environment.Exit(0);
 
-            EnsureConfigEditorTrayRunning();
+            if (!args.Contains("--skip-config-editor", StringComparer.OrdinalIgnoreCase))
+                EnsureConfigEditorTrayRunning();
             
             var currentRefreshRate = DisplaySettingsManagerService.GetCurrentRefreshRate();
             var currentBrightnessLevel = DisplaySettingsManagerService.GetCurrentBrightness();

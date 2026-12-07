@@ -234,11 +234,14 @@ internal sealed class UpdateForm : Form
         if (_options.RestartMainApp)
         {
             var mainAppPath = Path.Combine(_options.InstallDirectory, "AutoRefreshHDR.exe");
-            using var mainProcess = Process.Start(new ProcessStartInfo(mainAppPath)
+            var startInfo = new ProcessStartInfo(mainAppPath)
             {
                 WorkingDirectory = _options.InstallDirectory,
                 UseShellExecute = true
-            });
+            };
+            startInfo.ArgumentList.Add("--skip-config-editor");
+
+            using var mainProcess = Process.Start(startInfo);
         }
 
         var editorPath = Path.Combine(_options.InstallDirectory, "ConfigEditor.exe");
