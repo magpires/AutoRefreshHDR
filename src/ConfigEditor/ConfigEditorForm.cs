@@ -27,6 +27,7 @@ public class ConfigEditorForm : Form
     private readonly ConfigService _configService;
     private readonly HttpClient _updateHttpClient;
     private readonly GitHubUpdateService _updateService;
+    private readonly Icon? _appIcon;
     private string? _configPath;
     private DisplayConfig _currentConfig = new();
     private BindingList<ProgramDisplayConfig> _bindingList = new();
@@ -45,6 +46,9 @@ public class ConfigEditorForm : Form
         Width = 900;
         Height = 650;
         StartPosition = FormStartPosition.CenterScreen;
+        _appIcon = LoadAppIcon();
+        if (_appIcon is not null)
+            Icon = _appIcon;
 
         var menuStrip = new MenuStrip
         {
@@ -203,7 +207,17 @@ public class ConfigEditorForm : Form
             UpdatePackageManager.CleanupStaleStagingDirectories();
             await CheckForUpdatesAsync(manual: false);
         };
-        FormClosed += (_, _) => _updateHttpClient.Dispose();
+        FormClosed += (_, _) =>
+        {
+            _updateHttpClient.Dispose();
+            _appIcon?.Dispose();
+        };
+    }
+
+    internal static Icon? LoadAppIcon()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("ConfigEditor.AutoRefreshHDR.ico");
+        return stream is null ? null : new Icon(stream);
     }
 
     [AllowNull] public sealed override string Text
