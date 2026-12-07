@@ -44,12 +44,6 @@ public class ConfigService
         SaveConfig(path, emptyConfig);
     }
 
-    public void RestartMainApp(string configPath)
-    {
-        var autoRefreshDir = Path.GetDirectoryName(configPath) ?? AppContext.BaseDirectory;
-        RestartMainAppAsync(autoRefreshDir).GetAwaiter().GetResult();
-    }
-
     public async Task RestartMainAppAsync(string baseDirectory)
     {
         var executablePath = Path.Combine(baseDirectory, MainAppExecutableName);

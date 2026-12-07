@@ -797,7 +797,7 @@ public class ConfigEditorForm : Form
         }
     }
 
-    private void SaveButtonOnClick(object? sender, EventArgs e)
+    private async void SaveButtonOnClick(object? sender, EventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_configPath) || !File.Exists(_configPath))
         {
@@ -841,13 +841,19 @@ public class ConfigEditorForm : Form
         {
             _configService.SaveConfig(_configPath, _currentConfig);
             _hasUnsavedChanges = false;
-            _configService.RestartMainApp(_configPath);
+            _saveButton.Enabled = false;
+            await _configService.RestartMainAppAsync(
+                Path.GetDirectoryName(_configPath) ?? AppContext.BaseDirectory);
         }
         catch (Exception ex)
         {
             MessageBox.Show($"Error saving or restarting: {ex.Message}", "Error",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
+        }
+        finally
+        {
+            _saveButton.Enabled = true;
         }
 
         MessageBox.Show("Settings saved and AutoRefreshHDR restarted.", "Sucess",
