@@ -6,7 +6,7 @@ public static class Program
     private static void Main()
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new ConfigEditorForm());
+        Application.Run(new ConfigEditorTrayContext());
     }
 
     internal static string? CurrentConfigPath { get; set; }

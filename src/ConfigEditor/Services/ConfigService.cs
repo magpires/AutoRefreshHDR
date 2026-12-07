@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Shared.Models;
+using Shared.Services;
 
 namespace ConfigEditor.Services;
 
@@ -46,23 +47,71 @@ public class ConfigService
     public void RestartMainApp(string configPath)
     {
         var autoRefreshDir = Path.GetDirectoryName(configPath) ?? AppContext.BaseDirectory;
-        var batPath = Path.Combine(autoRefreshDir, "RestartAutoRefreshHDR.bat");
+        RestartMainAppAsync(autoRefreshDir).GetAwaiter().GetResult();
+    }
 
-        if (!File.Exists(batPath))
-        {
-            throw new FileNotFoundException($"RestartAutoRefreshHDR.bat not found in {autoRefreshDir}", batPath);
-        }
+    public async Task RestartMainAppAsync(string baseDirectory)
+    {
+        var executablePath = Path.Combine(baseDirectory, MainAppExecutableName);
+        if (!File.Exists(executablePath))
+            throw new FileNotFoundException($"{MainAppExecutableName} not found in {baseDirectory}", executablePath);
+
+        await StopMainAppAsync(baseDirectory);
 
         var startInfo = new ProcessStartInfo
         {
-            FileName = "cmd.exe",
-            Arguments = $"/c \"{batPath}\"",
-            WorkingDirectory = autoRefreshDir,
-            UseShellExecute = false,
-            CreateNoWindow = true
+            FileName = executablePath,
+            WorkingDirectory = baseDirectory,
+            UseShellExecute = true
         };
 
-        Process.Start(startInfo);
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException($"Could not start {MainAppExecutableName}.");
+    }
+
+    public async Task StopMainAppAsync(string baseDirectory)
+    {
+        var expectedPath = Path.GetFullPath(Path.Combine(baseDirectory, MainAppExecutableName));
+        foreach (var process in Process.GetProcessesByName(MainAppProcessName))
+        {
+            using (process)
+            {
+                string? processPath;
+                try
+                {
+                    processPath = process.MainModule?.FileName;
+                }
+                catch (InvalidOperationException)
+                {
+                    continue;
+                }
+                catch (System.ComponentModel.Win32Exception)
+                {
+                    continue;
+                }
+
+                if (processPath is null || !string.Equals(
+                        Path.GetFullPath(processPath), expectedPath, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                try
+                {
+                    using var shutdownEvent = EventWaitHandle.OpenExisting(UpdateShutdownSignal.GetEventName(process.Id));
+                    shutdownEvent.Set();
+                    await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+                }
+                catch (WaitHandleCannotBeOpenedException)
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync();
+                }
+                catch (TimeoutException)
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync();
+                }
+            }
+        }
     }
 
     private const string MainAppProcessName = "AutoRefreshHDR";
